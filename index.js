@@ -1,4 +1,5 @@
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const app = express();
@@ -12,9 +13,11 @@ app.use(express.json());
 // Credentials
 // Pass : WOhfsyUeAP7v9IIh
 // User: RoomSync-Admin
+const user = process.env.DB_USER;
+const pass = process.env.DB_PASS;
+// console.log(user, pass);
 
-const uri =
-  'mongodb+srv://RoomSync-Admin:WOhfsyUeAP7v9IIh@cluster0.ud14df5.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0';
+const uri = `mongodb+srv://${user}:${pass}@cluster0.ud14df5.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
 // Create a MongoClient with a MongoClientOptions object to set the Stable API version
 const client = new MongoClient(uri, {
@@ -101,7 +104,7 @@ async function run() {
         updatedDoc,
         options
       );
-      res.send(result);  
+      res.send(result);
     });
 
     // Delete a listing
