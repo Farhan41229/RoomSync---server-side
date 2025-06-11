@@ -31,6 +31,36 @@ async function run() {
 
     // Creating the Collection
     const ListingsCollection = client.db('RoomSyncDB').collection('Listings');
+    const UsersCollection = client.db('RoomSyncDB').collection('users');
+
+    // Adding a USER
+    app.post('/users', async (req, res) => {
+      const newUser = req.body;
+      console.log('Data in the server', newUser);
+      const result = await UsersCollection.insertOne(newUser);
+      res.send(result);
+    });
+    // Getting all Users
+    app.get('/users', async (req, res) => {
+      const cursor = UsersCollection.find();
+      const result = await cursor.toArray();
+      res.send(result);
+    });
+
+    // Getting a Specific User by their email address
+    app.get('/users/:email', async (req, res) => {
+      const email = req.params.email; // Extract email from the URL
+      console.log(email);
+
+      const query = { email: email }; // MongoDB query to find user by email
+      const result = await UsersCollection.findOne(query); // Fetch the user from the collection
+
+      if (result) {
+        res.send(result); // If user is found, send back the user data
+      } else {
+        res.status(404).send({ message: 'User not found' }); // If no user is found
+      }
+    });
 
     // Adding a Listing
     app.post('/listings', async (req, res) => {
@@ -44,8 +74,42 @@ async function run() {
     app.get('/listings', async (req, res) => {
       const cursor = ListingsCollection.find();
       const result = await cursor.toArray();
-    //   console.log(result);
+      //   console.log(result);
       res.send(result);
+    });
+
+    // Get a specific listing
+    app.get('/listings/:id', async (req, res) => {
+      const id = req.params.id;
+      console.log(id);
+      const query = { _id: new ObjectId(id) };
+      const result = await ListingsCollection.findOne(query);
+      res.send(result);
+    });
+
+    // Get top 6 most expensive listings
+    app.get('/listingstop6', async (req, res) => {
+      try {
+        const top6Listings = await ListingsCollection.aggregate([
+          {
+            $addFields: {
+              rentAmount: { $toDouble: '$rentAmount' }, // Convert rentAmount to number
+            },
+          },
+          {
+            $sort: { rentAmount: -1 }, // Sort by rentAmount in descending order
+          },
+          {
+            $limit: 6, // Limit to top 6 listings
+          },
+        ]).toArray();
+
+        res.send(top6Listings); // Send the top 6 listings
+      } catch (error) {
+        res
+          .status(500)
+          .send({ message: 'Error fetching top 6 listings', error });
+      }
     });
 
     // Send a ping to confirm a successful connection
